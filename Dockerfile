@@ -1,6 +1,5 @@
 FROM golang:1.25-alpine
 
-ARG TOKEN
 ENV GOPRIVATE="github.com/Out-Of-India-Theory"
 
 RUN apk add --no-cache \
@@ -45,8 +44,7 @@ RUN curl -L -o NotoSansOriya-Regular.ttf https://github.com/googlefonts/noto-fon
 # Rebuild font cache
 RUN fc-cache -f -v
 
-RUN go env -w GOPRIVATE="github.com/Out-Of-India-Theory" \
-    && git config --global url."https://oit-devops:${TOKEN}@github.com".insteadOf "https://github.com"
+RUN go env -w GOPRIVATE="github.com/Out-Of-India-Theory"
 
 COPY . /go/src/github.com/Out-Of-India-Theory/helper-service
 
@@ -54,8 +52,13 @@ WORKDIR /go/src/github.com/Out-Of-India-Theory/helper-service
 
 RUN echo $GOPRIVATE
 
-RUN go mod tidy \
-    && go mod download
+# The token is mounted as a secret and the git config is removed in the same
+# step, so it never lands in a layer or in the image history.
+RUN --mount=type=secret,id=gh_token \
+    git config --global url."https://oit-devops:$(cat /run/secrets/gh_token)@github.com".insteadOf "https://github.com" \
+    && go mod tidy \
+    && go mod download \
+    && rm -f /root/.gitconfig
 
 RUN GOOS=linux GOARCH=arm64 go build -o main .
 
