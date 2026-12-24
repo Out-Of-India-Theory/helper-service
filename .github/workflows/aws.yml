@@ -78,10 +78,11 @@ jobs:
       env:
         ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         IMAGE_TAG: ${{ steps.extract_branch.outputs.branch }}
+        GH_BUILD_TOKEN: ${{ secrets.DEVOPS_TOKEN }}
       run: |
         docker buildx build \
           --platform linux/arm64 \
-          --build-arg TOKEN=${{ secrets.DEVOPS_TOKEN }} \
+          --secret id=gh_token,env=GH_BUILD_TOKEN \
           --push \
           -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
           .
